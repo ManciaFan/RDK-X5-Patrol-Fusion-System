@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDK X5 智能巡检控制台</title>
+  <link rel="stylesheet" href="/static/dashboard.css?v=original-size-20260707">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="brand">
+        <span class="brand-logo-wrap">
+          <img src="/static/assets/logo.svg" alt="Logo" class="brand-logo">
+        </span>
+        <div>
+          <p class="eyebrow">DUAL LINK · AP + L610</p>
+          <h1>RDK X5 智能巡检控制台</h1>
+        </div>
+      </div>
+      <div class="hero-status">
+        <span class="status-pill" id="camera-pill">CAMERA --</span>
+        <span class="status-pill" id="yolo-pill">YOLO --</span>
+        <span class="status-pill" id="l610-pill">L610 --</span>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <section class="card card-wide video-card">
+        <div class="card-title">
+          <h2>实时视频区</h2>
+          <div class="view-toolbar">
+            <button class="seg-btn" data-view-mode="visible">可见光</button>
+            <button class="seg-btn" data-view-mode="thermal">热成像</button>
+            <button class="seg-btn" data-view-mode="fusion">融合画面</button>
+            <button id="open-debug" class="debug-btn">融合调试</button>
+          </div>
+        </div>
+        <div class="video-frame">
+          <img id="live-video" src="/video_feed" alt="实时视频">
+          <div class="video-overlay">
+            <span id="display-fps">FPS --</span>
+            <span id="video-resolution">-- × --</span>
+          </div>
+        </div>
+        <p id="view-mode-hint" class="hint">当前显示红外/可见光融合画面</p>
+        <div class="metric-row">
+          <div><small>YOLO</small><strong id="yolo-state">--</strong></div>
+          <div><small>最近类别</small><strong id="nearest-class">--</strong></div>
+          <div><small>最近距离</small><strong id="nearest-distance">--</strong></div>
+          <div><small>目标数量</small><strong id="person-count">--</strong></div>
+          <div><small>画面模式</small><strong id="view-mode-label">--</strong></div>
+          <div><small>红外确认</small><strong id="thermal-confirm">--</strong></div>
+          <div><small>红外评分</small><strong id="thermal-score">--</strong></div>
+          <div><small>融合参数</small><strong id="thermal-params">--</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><h2>检测结果区</h2></div>
+        <div id="detection-list" class="list compact-list">
+          <div class="empty">等待检测结果...</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><h2>传感器状态区</h2></div>
+        <div class="sensor-grid">
+          <div><span>摄像头</span><strong id="camera-ok">--</strong></div>
+          <div><span>雷达</span><strong id="lidar-ok">--</strong></div>
+          <div><span>红外</span><strong id="thermal-ok">--</strong></div>
+          <div><span>YOLO FPS</span><strong id="yolo-fps">--</strong></div>
+          <div><span>图传 FPS</span><strong id="camera-fps">--</strong></div>
+          <div><span>模式</span><strong id="drive-mode">--</strong></div>
+          <div><span>视图</span><strong id="view-mode-mini">--</strong></div>
+          <div><span>红外确认</span><strong id="thermal-confirm-mini">--</strong></div>
+          <div><span>融合 Alpha</span><strong id="thermal-alpha-mini">--</strong></div>
+        </div>
+      </section>
+
+      <section class="card control-card">
+        <div class="card-title">
+          <h2>小车控制区</h2>
+          <span>本地 AP · 点动安全控制</span>
+        </div>
+        <div class="control-pad">
+          <button class="control-btn spacer" disabled></button>
+          <button class="control-btn motion" data-action="forward">前进</button>
+          <button class="control-btn spacer" disabled></button>
+          <button class="control-btn motion" data-action="left">左转</button>
+          <button class="control-btn stop" data-action="stop">停止</button>
+          <button class="control-btn motion" data-action="right">右转</button>
+          <button class="control-btn spacer" disabled></button>
+          <button class="control-btn motion" data-action="backward">后退</button>
+          <button class="control-btn spacer" disabled></button>
+        </div>
+        <div class="control-actions">
+          <button data-action="manual_mode">手动</button>
+          <button data-action="auto_mode">自动</button>
+          <button data-action="start_patrol">开始巡逻</button>
+          <button data-action="stop_patrol">停止巡逻</button>
+          <button class="danger" data-action="emergency_stop">急停</button>
+        </div>
+        <p id="control-feedback" class="hint">
+          控制后端未确认前只做安全占位，不直接发串口或 /cmd_vel。
+        </p>
+      </section>
+
+      <section class="card card-wide">
+        <div class="card-title">
+          <h2>历史视频区</h2>
+          <span id="storage-path">存储路径 --</span>
+        </div>
+        <div class="recording-meta">
+          <span id="recording-state">录像 --</span>
+          <span id="storage-free">剩余 -- GB</span>
+          <span id="retention-hours">保留 -- 小时</span>
+        </div>
+        <div id="records-list" class="list records-list">
+          <div class="empty">暂无录像片段</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><h2>L610 云端状态区</h2></div>
+        <div class="cloud-grid">
+          <div><span>Agent 运行</span><strong id="l610-online">--</strong></div>
+          <div><span>云端连接</span><strong id="cloud-connected">--</strong></div>
+          <div><span>云端模式</span><strong id="cloud-mode">--</strong></div>
+          <div><span>命令后端</span><strong id="command-backend">--</strong></div>
+          <div><span>L610 接口</span><strong id="network-mode">--</strong></div>
+          <div><span>最近心跳</span><strong id="last-heartbeat-at">--</strong></div>
+          <div><span>最近状态上报</span><strong id="last-status-at">--</strong></div>
+          <div><span>最近命令</span><strong id="last-command-at">--</strong></div>
+          <div><span>最近截图</span><strong id="last-snapshot-at">--</strong></div>
+          <div><span>最近报警</span><strong id="last-alarm-at">--</strong></div>
+          <div><span>上传失败</span><strong id="failure-count">--</strong></div>
+          <div><span>命令失败</span><strong id="command-fail-count">--</strong></div>
+          <div><span>报警开关</span><strong id="remote-supervision">--</strong></div>
+          <div><span>云端地址</span><strong id="cloud-base-url">--</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><h2>报警事件区</h2></div>
+        <div id="last-alarm" class="alarm-box">暂无报警</div>
+        <div id="events-list" class="list compact-list"></div>
+      </section>
+    </main>
+
+    <aside id="debug-drawer" class="debug-drawer" aria-hidden="true">
+      <div class="debug-panel">
+        <div class="card-title">
+          <h2>技术人员调试窗口</h2>
+          <button id="close-debug" class="debug-close">关闭</button>
+        </div>
+        <p class="hint">用于临时预览和保存红外/可见光融合参数，不会关闭任何后台模块。</p>
+
+        <div class="debug-grid">
+          <label>dx <output id="cfg-dx-value">0</output>
+            <input id="cfg-dx" type="range" min="-200" max="200" step="1">
+          </label>
+          <label>dy <output id="cfg-dy-value">0</output>
+            <input id="cfg-dy" type="range" min="-200" max="200" step="1">
+          </label>
+          <label>scale <output id="cfg-scale-value">1.00</output>
+            <input id="cfg-scale" type="range" min="0.50" max="1.80" step="0.01">
+          </label>
+          <label>alpha <output id="cfg-alpha-value">0.35</output>
+            <input id="cfg-alpha" type="range" min="0.00" max="1.00" step="0.01">
+          </label>
+          <label>thermal_confirm_threshold <output id="cfg-threshold-value">0.55</output>
+            <input id="cfg-threshold" type="range" min="0.00" max="1.00" step="0.01">
+          </label>
+        </div>
+
+        <div class="debug-toggles">
+          <label><input id="cfg-crosshair" type="checkbox"> 显示映射十字</label>
+          <label><input id="cfg-debug-boxes" type="checkbox"> 显示调试框/分数</label>
+        </div>
+
+        <div class="debug-actions">
+          <button id="apply-debug">应用</button>
+          <button id="save-debug">保存配置</button>
+          <button id="reset-debug" class="danger">恢复默认</button>
+        </div>
+
+        <div class="debug-readout">
+          <div><span>当前状态</span><strong id="debug-status">--</strong></div>
+          <div><span>区域均值</span><strong id="debug-region-mean">--</strong></div>
+          <div><span>确认阈值</span><strong id="debug-region-threshold">--</strong></div>
+          <div><span>配置文件</span><strong id="debug-config-path">--</strong></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>
